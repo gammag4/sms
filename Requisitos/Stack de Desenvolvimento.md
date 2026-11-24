@@ -5,19 +5,19 @@
 | Camada | Tecnologia | Uso |
 |---|---|---|
 | Backend | Java 21 + Spring Boot | API e regras de negócio |
-| Build do backend | Maven Wrapper | Build reproduzível sem Maven global |
+| Build do backend | Maven no container `maven:3.9-eclipse-temurin-21` | Maven e Java ficam no container; o wrapper do projeto também está disponível |
 | Banco de dados | PostgreSQL 17 | Banco relacional local |
 | Frontend | React + TypeScript | Interface web |
 | Runtime e pacotes do frontend | Node.js 26.13.1 + npm 11.20.0 + pnpm 12.23.0 | Desenvolvimento e dependências do frontend |
-| Ambiente local | Docker Compose + VS Code Dev Containers | PostgreSQL e ferramentas de desenvolvimento |
+| Ambiente local | Docker Compose + VS Code Dev Containers opcional | Containers separados para PostgreSQL, backend e frontend |
 | Hospedagem | Nenhuma por enquanto | Execução somente local |
 
 ## Organização prevista
 
 - `backend/`: aplicação Spring Boot.
 - `frontend/`: aplicação React com TypeScript.
-- `.devcontainer/`: configuração e imagem do ambiente de desenvolvimento.
-- `compose.yaml`: serviços locais do PostgreSQL e do contêiner de desenvolvimento.
+- `.devcontainer/`: configuração opcional para abrir o serviço backend no VS Code.
+- `compose.yaml`: serviços locais do PostgreSQL, backend e frontend, com volumes para banco e caches de dependências.
 - `.env.example`: nomes e placeholders das configurações locais; valores reais ficam em `.env`, ignorado pelo Git.
 
 ## Componentes recomendados

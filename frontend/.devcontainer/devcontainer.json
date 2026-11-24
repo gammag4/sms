@@ -1,0 +1,27 @@
+{
+  "name": "ESPFOR SMS Frontend",
+  "dockerComposeFile": "../../compose.yaml",
+  "service": "frontend",
+  "runServices": ["database", "backend", "frontend"],
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "none",
+  "forwardPorts": [8080, 5173],
+  "portsAttributes": {
+    "8080": {
+      "label": "Spring Boot API"
+    },
+    "5173": {
+      "label": "React / Vite"
+    }
+  },
+  "remoteUser": "root",
+  "postCreateCommand": "node --version && npm --version && pnpm --version",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  }
+}

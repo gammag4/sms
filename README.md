@@ -1,121 +1,108 @@
 # ESPFOR SMS
 
-Este repositório contém os requisitos do sistema e o ambiente local de desenvolvimento. O ambiente usa VS Code Dev Containers e Docker Compose para fornecer Java 21, Node.js 26.13.1, npm 11.20.0, pnpm 12.23.0 e PostgreSQL sem exigir que esses runtimes sejam instalados diretamente no computador.
-
-> O backend Spring Boot e o frontend React ainda precisam ser criados dentro de `backend/` e `frontend/`. O ambiente de desenvolvimento e o banco local já estão configurados.
+Ambiente local de desenvolvimento com Docker Compose para PostgreSQL, backend Spring Boot e frontend React. Java, Node.js, pnpm e Maven executam nos containers; não é necessário instalá-los no computador.
 
 ## Pré-requisitos
 
-Instale:
+- Docker Engine com Docker Compose v2 ou Docker Desktop.
+- Git e um editor de código (VS Code é recomendado).
 
-1. Docker Engine com Docker Compose v2 (ou Docker Desktop).
-2. Visual Studio Code.
-3. A extensão **Dev Containers** (`ms-vscode-remote.remote-containers`) no VS Code.
+O fluxo padrão usa apenas Docker Compose; a extensão Dev Containers do VS Code é opcional.
 
-Java 21, Node.js 26.13.1, npm 11.20.0, pnpm 12.23.0 e o cliente PostgreSQL serão instalados no contêiner de desenvolvimento. Maven será usado pelo Maven Wrapper do projeto, não precisa ser instalado globalmente.
+## Abrir um módulo no VS Code dentro de um container
+
+Instale a extensão **Dev Containers** e abra somente a pasta do módulo desejado:
+
+- Backend: abra `backend/` e execute **Dev Containers: Reopen in Container**.
+- Frontend: abra `frontend/` e execute **Dev Containers: Reopen in Container**.
+
+Cada pasta tem sua própria configuração. A do backend inicia `database` e `backend`; a do frontend inicia os três serviços para que a Vite também alcance a API. Para abrir a raiz do repositório, a configuração raiz continua selecionando o backend.
+
+As configurações dos módulos usam `shutdownAction: none`, então fechar a janela do VS Code não para os serviços. Para pará-los, execute na raiz do repositório:
+
+```sh
+docker compose down
+```
 
 ## Primeira inicialização
 
-1. Clone o repositório e abra a pasta no VS Code.
-2. Crie o arquivo local de ambiente:
+1. Clone o repositório e entre na pasta do projeto.
+2. Crie o arquivo local de variáveis de ambiente:
 
    ```sh
    cp .env.example .env
    ```
 
-3. Edite `.env` e substitua `YOUR_LOCAL_POSTGRES_PASSWORD_HERE` por uma senha local. Não compartilhe nem versione esse arquivo.
-4. No VS Code, execute **Dev Containers: Reopen in Container** pela Command Palette. O VS Code construirá o contêiner de desenvolvimento e iniciará o PostgreSQL.
-
-Também é possível iniciar os contêineres pelo terminal:
+3. Edite `.env` e substitua `YOUR_LOCAL_POSTGRES_PASSWORD_HERE` por uma senha local. Não versione nem compartilhe esse arquivo.
+4. Construa e inicie os serviços:
 
 ```sh
 docker compose up --build -d
 ```
 
-Depois, abra a pasta no VS Code e escolha **Dev Containers: Reopen in Container** para trabalhar dentro do contêiner `dev`.
+O Compose inicia o banco, o backend e o frontend. O frontend instala dependências com `pnpm install --frozen-lockfile` ao iniciar, depois executa o Vite.
 
-Ao terminar, confira as versões disponíveis no terminal integrado:
+## Acessar e verificar
+
+- Frontend: <http://localhost:5173>
+- Backend: <http://localhost:8080>
+- PostgreSQL no computador: host `localhost`, porta `5432`.
+
+Dentro da rede Docker, o backend conecta ao PostgreSQL pelo host `database:5432`; o proxy da Vite encaminha `/api` para `backend:8080`.
+
+Para conferir os runtimes:
 
 ```sh
-java -version
-node --version
-pnpm --version
+docker compose exec backend java -version
+docker compose exec backend mvn -version
+docker compose exec frontend node --version
+docker compose exec frontend npm --version
+docker compose exec frontend pnpm --version
 ```
 
-## Banco de dados
+## Desenvolvimento
 
-O PostgreSQL fica disponível:
+Os diretórios `backend/` e `frontend/` são montados nos containers. Alterações no código ficam no host e são refletidas nos serviços.
 
-- Para aplicações rodando **dentro do Dev Container**: host `postgres`, porta `5432`.
-- Para ferramentas rodando **no computador** (por exemplo, DBeaver): host `localhost`, porta `5432`.
+Se preferir abrir o backend dentro do VS Code Dev Container, use **Dev Containers: Reopen in Container**. Essa configuração inicia o banco e o backend; para também iniciar o frontend, execute `docker compose up -d frontend` no terminal do host.
 
-Valores locais padrão:
-
-- Banco: `espfor`
-- Usuário: `espfor_dev`
-- Senha: a definida no `.env`
-
-As variáveis `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD` já são passadas ao contêiner `dev`. Configure o backend para lê-las.
-
-## Criar o backend Spring Boot
-
-Crie o projeto em `backend/` pelo [Spring Initializr](https://start.spring.io/), com:
-
-- Java 21
-- Maven
-- Spring Boot
-- Dependências sugeridas: Spring Web, Spring Data JPA, PostgreSQL Driver, Validation, Spring Security, Flyway Migration e Spring Boot DevTools.
-
-Mantenha o Maven Wrapper (`mvnw`, `mvnw.cmd` e `.mvn/wrapper/`) no repositório. Para iniciar o backend, no terminal do Dev Container:
+Comandos úteis:
 
 ```sh
-cd backend
-./mvnw spring-boot:run
+docker compose logs -f                 # logs de todos os serviços
+docker compose logs -f backend         # logs do Spring Boot
+docker compose logs -f frontend        # logs do Vite
+docker compose exec backend mvn test   # testes do backend
+docker compose exec frontend pnpm lint # lint do frontend
+docker compose exec frontend pnpm build
 ```
 
-O backend deve escutar em `0.0.0.0:8080` para ficar acessível pelo computador. Use Flyway para versionar as alterações do esquema do banco; evite depender de criação automática do esquema em ambientes compartilhados.
-
-## Criar o frontend React
-
-No terminal do Dev Container, a partir da raiz:
+O volume `frontend_node_modules` mantém as dependências do frontend no container, separadas das dependências instaladas no host. Se alterar `package.json` ou `pnpm-lock.yaml`, o serviço executa novamente `pnpm install` ao iniciar; também é possível instalar manualmente:
 
 ```sh
-pnpm create vite frontend --template react-ts
-cd frontend
-pnpm install
-pnpm dev --host 0.0.0.0
+docker compose exec frontend pnpm install --frozen-lockfile
 ```
 
-Abra `http://localhost:5173`. O Vite deve escutar em `0.0.0.0` para ficar acessível pelo computador. O backend estará em `http://localhost:8080`.
+O volume `maven_cache` conserva downloads do Maven em `/root/.m2` e evita baixá-los novamente a cada recriação do container.
 
-Mantenha `pnpm-lock.yaml` no repositório e fixe a versão do pnpm no campo `packageManager` de `frontend/package.json`.
-
-## Persistência e comandos úteis
-
-O volume `postgres_data` preserva os dados do banco entre reinicializações.
+## Parar e persistência
 
 ```sh
-docker compose ps
-docker compose logs -f postgres
 docker compose stop
 docker compose down
 ```
 
-`docker compose down` preserva o banco. **Não execute `docker compose down -v` a menos que queira apagar permanentemente o volume e todos os dados locais do PostgreSQL.**
+Os comandos acima preservam os volumes. `postgres_data` contém o banco; `frontend_node_modules` e `maven_cache` contêm dependências/cache. **`docker compose down -v` apaga todos esses volumes**, incluindo os dados locais do banco.
 
-## Segredos e segurança
+## Stack e versões
 
-- `.env.example` contém apenas placeholders; `.env` é local e ignorado pelo Git.
-- Nunca coloque credenciais reais, tokens ou chaves no código, README ou histórico do Git.
-- O PostgreSQL está vinculado a `127.0.0.1`, portanto não fica exposto diretamente à rede local.
-- Esta configuração é somente para desenvolvimento local, não para produção.
+- Backend: Java 21, Spring Boot e Maven.
+- Banco: PostgreSQL 17.
+- Frontend: Node.js 26.13.1, npm da imagem Node e pnpm 12.23.0.
 
-## Reprodutibilidade
+As portas publicadas ficam limitadas a `127.0.0.1`, portanto os serviços destinam-se ao uso local. Esta configuração não é de produção.
 
-O ambiente fixa as versões principais do Java, Node e PostgreSQL, e a imagem de desenvolvimento fixa uma versão do pnpm. Ao iniciar o desenvolvimento do sistema, mantenha também:
+## Segredos
 
-- o Maven Wrapper e versões de dependências registradas em `pom.xml`;
-- `pnpm-lock.yaml` e a versão exata de pnpm em `package.json`;
-- versões de imagem e ferramentas atualizadas de forma coordenada.
-
-Tags de imagem de versão principal podem receber atualizações de patch. Para reproduções byte a byte, fixe tags de patch ou digests das imagens e registre as versões exatas adotadas pelo projeto.
+- `.env.example` contém placeholders; `.env` contém as credenciais locais e é ignorado pelo Git.
+- Nunca grave senhas reais, tokens ou chaves no código ou nos arquivos versionados.

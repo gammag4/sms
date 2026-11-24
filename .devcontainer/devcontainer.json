@@ -1,0 +1,29 @@
+{
+  "name": "ESPFOR SMS Development",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "dev",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "forwardPorts": [5173, 8080],
+  "portsAttributes": {
+    "5173": {
+      "label": "React / Vite"
+    },
+    "8080": {
+      "label": "Spring Boot"
+    }
+  },
+  "remoteUser": "vscode",
+  "postCreateCommand": "java -version && node --version && pnpm --version",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "vmware.vscode-spring-boot",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-ossdata.vscode-postgresql"
+      ]
+    }
+  }
+}
